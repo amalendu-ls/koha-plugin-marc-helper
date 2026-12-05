@@ -33,7 +33,7 @@ our @ALLOWED_HOSTS = qw(
     www.googleapis.com
     sru.k10plus.de api.crossref.org
     oauth.oclc.org americas.discovery.api.oclc.org
-    api.isbndb.com gutendex.com
+    api.isbndb.com gutendex.com www.gutenberg.org
     archive.org openlibrary.org
     swisscovery.slsp.ch libris.kb.se sru.api.melinda.kansalliskirjasto.fi ci.nii.ac.jp
 );

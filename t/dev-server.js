@@ -11,7 +11,7 @@ const ROOT = path.resolve(__dirname, '..');
 const STATIC = path.join(ROOT, 'build', 'Koha', 'Plugin', 'MarcHelper', 'static');
 const PORT = +process.argv[2] || 8790;
 const HOSTS = ['lx2.loc.gov', 'id.loc.gov', 'indcat.inflibnet.ac.in', 'isbn.gov.in', 'www.googleapis.com', 'sru.k10plus.de',
-  'api.crossref.org', 'oauth.oclc.org', 'americas.discovery.api.oclc.org', 'api.isbndb.com', 'gutendex.com', 'archive.org', 'openlibrary.org'];
+  'api.crossref.org', 'oauth.oclc.org', 'americas.discovery.api.oclc.org', 'api.isbndb.com', 'gutendex.com', 'www.gutenberg.org', 'archive.org', 'openlibrary.org'];
 // The AI Helper: a local Ollama (MH_OLLAMA=http://localhost:11434 to try it), only its generate address
 const OLLAMA = process.env.MH_OLLAMA || '';
 const AI_URL = OLLAMA ? `${OLLAMA.replace(/\/+$/, '')}/api/generate` : '';

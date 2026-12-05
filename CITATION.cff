@@ -14,8 +14,8 @@ authors:
     family-names: Das
     affiliation: "Nabadwip Vidyasagar College"
     orcid: "https://orcid.org/0000-0003-0799-0599"
-version: "1.0.2"
-date-released: "2026-11-18"
+version: "1.0.3"
+date-released: "2026-12-05"
 license: GPL-3.0-or-later
 repository-code: "https://github.com/amalendu-ls/koha-plugin-marc-helper"
 url: "https://github.com/amalendu-ls/koha-plugin-marc-helper"

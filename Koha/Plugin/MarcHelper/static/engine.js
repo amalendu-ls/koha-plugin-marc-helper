@@ -253,7 +253,7 @@ async function searchBooks(query, onProgress) {
   const settings = await getSettings();
   // Per-source time limit, so one slow source cannot hold up the results
   const PROVIDER_TIMEOUT_MS = Number(settings.providerTimeoutMs) > 0 ? Number(settings.providerTimeoutMs) : 10000;
-  const SLOW_PROVIDER_TIMEOUT_MS = {'Project Gutenberg': 6000};
+  const SLOW_PROVIDER_TIMEOUT_MS = {'Project Gutenberg': 12000};   // may fall back to its own catalogue (3 s + about 3 s)
   const isbn = extractIsbn(query);
   // An ISSN: only the catalogues with serial records (sources without serials are not asked)
   const issn = isbn ? null : extractIssn(query);
@@ -952,9 +952,22 @@ async function fetchJsonCached(url, options = {}, ttl = 3600000) {
   return data;
 }
 
+// Project Gutenberg: Gutendex (an unofficial index of the catalogue, one request) first;
+// when it is down or slow, Project Gutenberg's own OPDS catalogue answers instead.
+const GUTENDEX_WAIT_MS = 3000;
+const GUTENBERG_OPDS = 'https://www.gutenberg.org/ebooks';
+const GUTENBERG_MAX_RECORDS = 5;
+
 async function gutenbergSearch(query) {
   const url = `https://gutendex.com/books?search=${encodeURIComponent(query)}&page=1`;
-  const data = await fetchJsonCached(url);
+  let data;
+  try {
+    let timer;
+    const late = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('Gutendex did not answer in time')), GUTENDEX_WAIT_MS); });
+    data = await Promise.race([fetchJsonCached(url), late]).finally(() => clearTimeout(timer));
+  } catch (error) {
+    return gutenbergOpdsSearch(query);
+  }
   return (data.results || []).map(item => {
     // Gutendex has no publication date (an author's death year is not one),
     // so the date is left for the cataloguer to supply.
@@ -970,6 +983,38 @@ async function gutenbergSearch(query) {
       source: 'Project Gutenberg'
     };
   });
+}
+
+// Project Gutenberg's own catalogue: the search lists eBook numbers; each eBook's entry gives
+// the title, the author headings ("Austen, Jane") and the LCSH subjects, as Gutendex does.
+async function gutenbergOpdsSearch(query) {
+  const list = await fetchTextCached(`${GUTENBERG_OPDS}/search.opds/?query=${encodeURIComponent(query)}`);
+  const numbers = [...new Set([...list.matchAll(/href="\/ebooks\/(\d+)\.opds"/g)].map(m => m[1]))].slice(0, GUTENBERG_MAX_RECORDS);
+  const books = await Promise.all(numbers.map(async number => {
+    try {
+      return parseGutenbergEntry(await fetchTextCached(`${GUTENBERG_OPDS}/${number}.opds`));
+    } catch (error) {
+      return null;
+    }
+  }));
+  return books.filter(book => book && book.title);
+}
+
+function parseGutenbergEntry(xml) {
+  const entry = (xml.match(/<entry>([\s\S]*?)<\/entry>/) || [])[1];
+  if (!entry) return null;
+  const text = value => decodeXmlEntities(value || '').replace(/\s+/g, ' ').trim();
+  return {
+    title: text((entry.match(/<title>([\s\S]*?)<\/title>/) || [])[1]),
+    subtitle: '',
+    authors: [...entry.matchAll(/<author>\s*<name>([\s\S]*?)<\/name>/g)].map(m => text(m[1])),
+    publisher: 'Project Gutenberg',
+    publishedDate: '',
+    isbn: '',
+    description: '',
+    subjects: [...entry.matchAll(/<category\b[^>]*scheme="http:\/\/purl\.org\/dc\/terms\/LCSH"[^>]*term="([^"]*)"/g)].map(m => text(m[1])),
+    source: 'Project Gutenberg'
+  };
 }
 
 async function archiveSearch(query, isbn = null) {
@@ -1254,13 +1299,19 @@ async function fetchIndcatPage(url, options = {}) {
   return response.text();
 }
 
+// The hidden CSRF field, whatever the attribute order or line breaks inside the tag
+function readIndcatToken(html) {
+  const tag = (html.match(/<input\b[^>]*\bname=["']csrf_test_name["'][^>]*>/i) || [])[0] || '';
+  return (tag.match(/\bvalue=["']([^"']+)["']/i) || [])[1];
+}
+
 async function indcatSearch(query, isbn = null) {
   const cacheKey = `indcat_${isbn || query}`;
   const cached = await getCache(cacheKey);
   if (cached) return cached;
 
   const formPage = await fetchIndcatPage(`${INDCAT_BASE}/main/book`);
-  const token = (formPage.match(/name="csrf_test_name" value="([^"]+)"/) || [])[1];
+  const token = readIndcatToken(formPage);
   if (!token) throw new Error('Search form changed – could not read the session token.');
 
   const form = new URLSearchParams({

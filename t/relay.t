@@ -13,6 +13,8 @@ my $R = 'Koha::Plugin::MarcHelper::Relay';
 ok( $R->can('check_url'), 'relay loads' );
 is( Koha::Plugin::MarcHelper::Relay::check_url('https://lx2.loc.gov/voyager?x=1'), undef, 'LC catalogue allowed' );
 is( Koha::Plugin::MarcHelper::Relay::check_url('https://harvard.alma.exlibrisgroup.com/view/sru/x'), undef, 'Alma subdomain allowed' );
+is( Koha::Plugin::MarcHelper::Relay::check_url('https://www.gutenberg.org/ebooks/search.opds/?query=x'), undef, 'Project Gutenberg catalogue allowed (Gutendex fallback)' );
+isnt( Koha::Plugin::MarcHelper::Relay::check_url('https://gutenberg.org.evil.example/'), undef, 'Gutenberg look-alike refused' );
 for my $bad (
     'http://lx2.loc.gov/',                      # not https
     'https://lx2.loc.gov:8443/',                # other port

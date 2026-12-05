@@ -21,14 +21,14 @@ use C4::Context;
 use Mojo::JSON qw(decode_json encode_json);
 use URI;
 
-our $VERSION         = '1.0.2';
+our $VERSION         = '1.0.3';
 our $MINIMUM_VERSION = '22.11.00.000';
 
 our $metadata = {
     name            => 'Koha MARC Helper',
     author          => 'Amalendu Das',
     date_authored   => '2026-11-15',
-    date_updated    => '2026-11-18',
+    date_updated    => '2026-12-05',
     minimum_version => $MINIMUM_VERSION,
     maximum_version => undef,
     version         => $VERSION,

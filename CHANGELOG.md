@@ -2,6 +2,11 @@
 
 Koha MARC Helper – Koha plugin (`Koha::Plugin::MarcHelper`). GNU GPL v3 or later.
 
+## 1.0.3 — 2026-12-05
+
+- **IndCat:** searches failed with "Search form changed – could not read the session token" after IndCat changed the layout of its search page. The token is now read whatever the layout, and IndCat records are found again.
+- **Project Gutenberg:** when Gutendex (the unofficial index of Gutenberg's catalogue) is down or does not answer within 3 seconds, the search now asks Project Gutenberg's own catalogue (www.gutenberg.org, added to the relay's approved sources) for the title, author headings and LCSH subjects.
+
 ## 1.0.2 — 2026-11-18
 
 - **Check headings › Use and Link** follow the library's *ending punctuation* rule (Settings › Cataloguing rules). With *remove* (the default) the heading is written without ending full stops and commas, like the rest of the record (initials such as "H." keep theirs); with *keep* (ISBD) it gets AACR2 punctuation as before.
